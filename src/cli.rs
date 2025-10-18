@@ -54,6 +54,9 @@ pub struct Cli {
     /// Turn off stream mode
     #[clap(short = 'S', long)]
     pub no_stream: bool,
+    /// Output raw markdown without highlighting
+    #[clap(short = 'R', long)]
+    pub raw: bool,
     /// Display the message without sending it
     #[clap(long)]
     pub dry_run: bool,
