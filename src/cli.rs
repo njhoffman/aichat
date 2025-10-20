@@ -57,6 +57,12 @@ pub struct Cli {
     /// Output raw markdown without highlighting
     #[clap(short = 'R', long)]
     pub raw: bool,
+    /// Yank code blocks to clipboard
+    #[clap(short = 'y', long)]
+    pub yank: bool,
+    /// Yank all output to clipboard
+    #[clap(short = 'Y', long)]
+    pub yank_all: bool,
     /// Display the message without sending it
     #[clap(long)]
     pub dry_run: bool,

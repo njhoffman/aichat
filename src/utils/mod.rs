@@ -35,6 +35,12 @@ use unicode_segmentation::UnicodeSegmentation;
 
 pub static CODE_BLOCK_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?ms)```\w*(.*)```").unwrap());
+pub static CODE_BLOCKS_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?ms)```\w*\n?(.*?)\n?```").unwrap());
+pub static CODE_BLOCKS_WITH_LANG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?ms)```(\w+)\n(.*?)\n?```").unwrap());
+pub static CODE_BLOCKS_PLAIN_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?ms)```\n(.*?)\n?```").unwrap());
 pub static THINK_TAG_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?s)^\s*<think>.*?</think>(\s*|$)").unwrap());
 pub static IS_STDOUT_TERMINAL: LazyLock<bool> = LazyLock::new(|| std::io::stdout().is_terminal());
@@ -98,6 +104,38 @@ pub fn extract_code_block(text: &str) -> &str {
         .ok()
         .and_then(|v| v?.get(1).map(|v| v.as_str().trim()))
         .unwrap_or(text)
+}
+
+pub fn extract_all_code_blocks(text: &str) -> String {
+    let mut blocks_with_lang = Vec::new();
+    let mut blocks_plain = Vec::new();
+
+    // First, collect code blocks with language specification (e.g., ```python)
+    for capture in CODE_BLOCKS_WITH_LANG_RE.captures_iter(text).flatten() {
+        if let Some(code_match) = capture.get(2) {
+            let trimmed = code_match.as_str().trim();
+            if !trimmed.is_empty() {
+                blocks_with_lang.push(trimmed);
+            }
+        }
+    }
+
+    // If we found language-specific blocks, prefer those
+    if !blocks_with_lang.is_empty() {
+        return blocks_with_lang.join("\n\n");
+    }
+
+    // Otherwise, fall back to plain code blocks (```)
+    for capture in CODE_BLOCKS_PLAIN_RE.captures_iter(text).flatten() {
+        if let Some(code_match) = capture.get(1) {
+            let trimmed = code_match.as_str().trim();
+            if !trimmed.is_empty() {
+                blocks_plain.push(trimmed);
+            }
+        }
+    }
+
+    blocks_plain.join("\n\n")
 }
 
 pub fn convert_option_string(value: &str) -> Option<String> {

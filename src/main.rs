@@ -184,7 +184,7 @@ async fn run(config: GlobalConfig, cli: Cli, text: Option<String>) -> Result<()>
         false => {
             let mut input = create_input(&config, text, &cli.file, abort_signal.clone()).await?;
             input.use_embeddings(abort_signal.clone()).await?;
-            start_directive(&config, input, cli.code, abort_signal).await
+            start_directive(&config, input, cli.code, cli.yank, cli.yank_all, abort_signal).await
         }
         true => {
             if !*IS_STDOUT_TERMINAL {
@@ -200,6 +200,8 @@ async fn start_directive(
     config: &GlobalConfig,
     input: Input,
     code_mode: bool,
+    yank: bool,
+    yank_all: bool,
     abort_signal: AbortSignal,
 ) -> Result<()> {
     let client = input.create_client()?;
@@ -226,9 +228,23 @@ async fn start_directive(
             config,
             input.merge_tool_results(output, tool_results),
             code_mode,
+            yank,
+            yank_all,
             abort_signal,
         )
         .await?;
+    } else {
+        // Only yank on final output (when there are no tool results)
+        if yank_all {
+            set_text(&output)?;
+            println!("{}", dimmed_text("✓ Copied all output to clipboard."));
+        } else if yank {
+            let code_blocks = extract_all_code_blocks(&output);
+            if !code_blocks.is_empty() {
+                set_text(&code_blocks)?;
+                println!("{}", dimmed_text("✓ Copied code blocks to clipboard."));
+            }
+        }
     }
 
     config.write().exit_session()?;
